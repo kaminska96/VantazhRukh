@@ -1,0 +1,405 @@
+.main_h1{
+    width: 500px;
+    border: 0;
+    margin: 0;
+    padding-bottom: 0;
+}
+.start{
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+}
+.start .text {
+    border-bottom: 2px solid rgba(168, 168, 168, 0.2);
+    padding-bottom: 33px;
+    width: 1316px;
+}
+.left form{
+    display: flex;
+    flex-direction: column;gap:10px;
+}
+.left label{
+    font-weight: 400;
+    font-size: 20px;
+    line-height: 24px;
+    color: #000000;
+    margin-top:10px
+}
+.left input,.left select{
+    background: #FFFFFF;
+    width: 434px;
+    height: 57px;
+    padding: 13px;
+    
+    border: 1px solid #D0D0D0;
+    box-shadow: 0px 4px 17px rgba(0, 0, 0, 0.1);
+    border-radius: 15px;
+    font-weight: 400;
+    font-size: 20px;
+    line-height: 24px;
+    color: #000000;
+    margin-top: 10px;
+}
+.left select{
+    width: 286px;
+}
+#save button{
+    display: flex;
+    background-color: #ff9f29fe;
+    border-radius: 15px;
+    cursor: pointer;
+    color: white;
+    justify-content: center;
+    align-items: center;
+    margin-top: 40px;
+    font-size: large;
+padding: 7px;
+padding-right: 14px;
+width: 206px;
+height: 57px;
+border:1px solid #ff9f29fe;
+}
+.field{
+    display: flex;
+    gap: 5px;
+}
+.field input{
+    width: 100px;
+}
+.field button{
+    width: 60px;
+    height: 57.03px;
+    background: #FF5C5C;
+    background-image: url(cross-circle.png);
+    border: 1px solid #D0D0D0;
+    box-shadow: 0px 4px 17px rgba(0, 0, 0, 0.1);
+    border-radius: 15px;
+    background-position-x: center;
+    background-position-y: center;
+    cursor: pointer;
+    margin-top: 10px;
+}
+.right{
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    width: 530px;
+}
+#map{
+    width: 658px;
+    height: 606px;
+    border-radius: 35px;
+    box-shadow: 0px 4px 17px rgba(0, 0, 0, 0.1);
+}
+#map_info{
+    position: absolute;
+    background: #FFFFFF;
+    border-radius: 15px;
+    width: 594px;
+    display: none;
+    height: 87px;
+    flex-direction: column;
+    top: 300px;
+    left: 3px;
+    text-align: center;
+}
+#top{
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding-top: 23px;
+    font-weight: 400;
+    font-size: 14px;
+    color: #C9C9C9;
+}
+#bottom{
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    justify-content: space-evenly;
+    font-weight: 400;
+    font-size: 14px;
+    line-height: 21px;
+    color: #727272;
+} 
+
+#planned-date, #estimated-end {
+    width: 436px;
+    padding: 12px 20px;
+    margin: 8px 0;
+    display: inline-block;
+    border: 1px solid #D0D0D0;
+    border-radius: 15px;
+    box-sizing: border-box;
+    font-size: 16px;
+}
+
+
+.modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.modal-content {
+  background-color: white;
+  padding: 20px;
+  border-radius: 10px;
+  width: 300px;
+  text-align: center;
+}
+
+.modal-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.modal-buttons button {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+#confirmYes {
+  background-color: #FF8C00;
+  color: white;
+}
+
+#confirmNo {
+  background-color: #f1f1f1;
+}
+
+.add-product-btn {
+    background: #FFFFFF;
+    border: 1px solid #D0D0D0;
+    box-shadow: 0px 4px 17px rgba(0, 0, 0, 0.1);
+    border-radius: 15px;
+    font-weight: 400;
+    font-size: 16px;
+    line-height: 24px;
+    color: #7B7B7B;
+    display: flex;
+    align-items: center;
+    justify-content: space-evenly;
+    height: 57px;
+    width: fit-content;
+    padding: 10px;
+    gap: 10px;
+    margin-top: 15px;
+    margin-bottom: 10px;
+    cursor: pointer;
+}
+
+.add-destination-btn {
+    background: #FFFFFF;
+    border: 1px solid #D0D0D0;
+    box-shadow: 0px 4px 17px rgba(0, 0, 0, 0.1);
+    border-radius: 15px;
+    font-weight: 400;
+    font-size: 16px;
+    line-height: 24px;
+    color: #7B7B7B;
+    display: flex;
+    align-items: center;
+    justify-content: space-evenly;
+    height: 57px;
+    width: fit-content;
+    padding: 10px;
+    gap: 10px;
+    margin-top: 5px;
+    margin-bottom: 10px;
+    cursor: pointer;
+}
+
+.address-products {
+    padding-top: 10px;
+}
+
+#priority {
+    margin-bottom: 10px;
+}
+
+#destinationsContainer {
+    margin-top: 20px;
+}
+
+.remove-destination {
+    width: 60px;
+    height: 57.03px;
+    background: #FF5C5C;
+    background-image: url(cross-circle.png);
+    border: 1px solid #D0D0D0;
+    box-shadow: 0px 4px 17px rgba(0, 0, 0, 0.1);
+    border-radius: 15px;
+    background-position-x: center;
+    background-position-y: center;
+    cursor: pointer;
+    margin-top: 10px;
+}
+
+.destination-field {
+    gap: 5px;
+    display: flex;
+}
+
+.planned-time {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #FFFFFF;
+    width: 434px;
+    height: 57px;
+    padding: 13px;
+    border: 1px solid #D0D0D0;
+    box-shadow: 0px 4px 17px rgba(0, 0, 0, 0.1);
+    border-radius: 15px;
+    font-weight: 400;
+    font-size: 20px;
+    line-height: 24px;
+    color: #000000;
+    margin-top: 10px;
+}
+
+#planned_date {
+    /* display: flex;
+    align-items: center;
+    gap: 0px;
+    background: #FFFFFF;
+    width: 434px;
+    height: 57px;
+    padding: 13px; */
+    width: 50px;
+    height: 54px;
+    border: none;
+    box-shadow: none;
+    border-radius: 0px;
+    font-weight: 400;
+    font-size: 20px;
+    line-height: 24px;
+    color: #000000; 
+    margin-top: 0px;
+}
+
+.warehouse-row input {
+    background: #FFFFFF;
+    width: 434px;
+    height: 57px;
+    padding: 13px;
+    border: 1px solid #D0D0D0;
+    box-shadow: 0px 4px 17px rgba(0, 0, 0, 0.1);
+    border-radius: 15px;
+    font-weight: 400;
+    font-size: 20px;
+    line-height: 24px;
+    color: #000000;
+    margin-top: 10px;
+}
+
+.warehouse-row {
+    margin-top: 10px;
+}
+
+.right label {
+    font-weight: 400;
+    font-size: 20px;
+    line-height: 24px;
+    color: #000000;
+    margin-top: 10px;
+    margin-bottom: 10px;
+}
+
+.vehicle-item {
+    background: #FFFFFF;
+    width: 434px;
+    height: 82px;
+    padding: 13px;
+    border: 1px solid #D0D0D0;
+    box-shadow: 0px 4px 17px rgba(0, 0, 0, 0.1);
+    border-radius: 15px;
+    font-weight: 400;
+    font-size: 20px;
+    line-height: 24px;
+    color: #000000;
+    margin-top: 10px;
+}
+
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 10000;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.3s ease;
+}
+
+.modal-overlay.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+.modal-content {
+    background-color: white;
+    padding: 30px;
+    border-radius: 10px;
+    width: 400px;
+    max-width: 90%;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    text-align: center;
+}
+
+.modal-title {
+    font-size: 20px;
+    margin-bottom: 20px;
+    color: #FF8C00;
+}
+
+.modal-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    margin-top: 25px;
+}
+
+.modal-button {
+    padding: 10px 25px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: 500;
+}
+
+.modal-confirm {
+    background-color: #FF8C00;
+    color: white;
+    border: none;
+}
+
+.modal-cancel {
+    background-color: #f1f1f1;
+    color: #333;
+    border: 1px solid #ddd;
+}
+
+.driver-select {
+    margin-top: 10px;
+    padding: 3px;
+    border-radius: 15px;
+    border: 1px solid #D0D0D0;
+    margin-left: 10px;
+}

@@ -1,0 +1,628 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ВантажРух — Оптимізація перевезень</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --orange: #FF8C00;
+      --orange-light: #FFA733;
+      --orange-pale: #FFF4E5;
+      --orange-deep: #CC7000;
+      --dark: #1A1A1A;
+      --gray: #6B6B6B;
+      --gray-light: #F5F5F5;
+      --border: #E8E8E8;
+      --white: #FFFFFF;
+      --font-display: 'Unbounded', sans-serif;
+      --font-body: 'Manrope', sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-body);
+      background: var(--white);
+      color: var(--dark);
+      overflow-x: hidden;
+    }
+
+    /* NAV */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 64px;
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+
+    .logo-text {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 18px;
+      color: var(--dark);
+      letter-spacing: -0.5px;
+    }
+
+    .logo-text span { color: var(--orange); }
+
+    .nav-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--orange);
+      color: var(--white);
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: 14px;
+      padding: 10px 24px;
+      border-radius: 8px;
+      text-decoration: none;
+      transition: background 0.2s, transform 0.15s;
+    }
+
+    .nav-btn:hover { background: var(--orange-deep); transform: translateY(-1px); }
+
+    /* HERO */
+    .hero {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      padding: 120px 64px 80px;
+      gap: 64px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: -120px; right: -120px;
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, #FFF4E5 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--orange-pale);
+      border: 1px solid #FFD599;
+      color: var(--orange-deep);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 6px 14px;
+      border-radius: 100px;
+      margin-bottom: 28px;
+      animation: fadeUp 0.6s ease both;
+    }
+
+    .hero-badge::before {
+      content: '';
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--orange);
+    }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(32px, 4vw, 52px);
+      line-height: 1.1;
+      letter-spacing: -1.5px;
+      color: var(--dark);
+      margin-bottom: 24px;
+      animation: fadeUp 0.6s 0.1s ease both;
+    }
+
+    .hero-title .accent { color: var(--orange); }
+
+    .hero-desc {
+      font-size: 17px;
+      line-height: 1.7;
+      color: var(--gray);
+      max-width: 480px;
+      margin-bottom: 40px;
+      animation: fadeUp 0.6s 0.2s ease both;
+    }
+
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      animation: fadeUp 0.6s 0.3s ease both;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--orange);
+      color: var(--white);
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: 15px;
+      padding: 14px 32px;
+      border-radius: 10px;
+      text-decoration: none;
+      transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+      box-shadow: 0 4px 20px rgba(255,140,0,0.3);
+    }
+
+    .btn-primary:hover {
+      background: var(--orange-deep);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(255,140,0,0.4);
+    }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--gray);
+      font-weight: 500;
+      font-size: 15px;
+      text-decoration: none;
+      padding: 14px 20px;
+      border-radius: 10px;
+      transition: color 0.2s, background 0.2s;
+    }
+
+    .btn-ghost:hover { color: var(--dark); background: var(--gray-light); }
+
+    /* HERO VISUAL */
+    .hero-visual {
+      position: relative;
+      animation: fadeUp 0.8s 0.2s ease both;
+    }
+
+    .dashboard-card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.08);
+      position: relative;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+
+    .card-title {
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--dark);
+    }
+
+    .status-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 100px;
+    }
+
+    .status-green { background: #E8F7F0; color: #1A8A50; }
+    .status-orange { background: var(--orange-pale); color: var(--orange-deep); }
+
+    .order-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .order-row:last-of-type { border-bottom: none; }
+
+    .order-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--dark);
+      margin-bottom: 2px;
+    }
+
+    .order-meta { font-size: 11px; color: var(--gray); }
+
+    .order-cost {
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--orange);
+    }
+
+    .float-card {
+      position: absolute;
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.1);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .float-card.a {
+      top: -24px; right: -20px;
+      animation: float 3s ease-in-out infinite;
+    }
+
+    .float-card.b {
+      bottom: -20px; left: -20px;
+      animation: float 3s 1.5s ease-in-out infinite;
+    }
+
+    .float-icon {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .float-icon.orange { background: var(--orange-pale); }
+    .float-icon.green { background: #E8F7F0; }
+    .float-label { color: var(--gray); font-weight: 400; font-size: 11px; }
+
+    /* STATS */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      background: var(--border);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .stat-item {
+      background: var(--white);
+      padding: 40px 48px;
+      text-align: center;
+    }
+
+    .stat-num {
+      font-family: var(--font-display);
+      font-size: 40px;
+      font-weight: 800;
+      color: var(--orange);
+      letter-spacing: -2px;
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    .stat-label { font-size: 14px; color: var(--gray); line-height: 1.4; }
+
+    /* FEATURES */
+    .features { padding: 100px 64px; }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--orange);
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-size: clamp(26px, 3vw, 40px);
+      font-weight: 800;
+      letter-spacing: -1px;
+      color: var(--dark);
+      max-width: 540px;
+      margin-bottom: 64px;
+      line-height: 1.15;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+    }
+
+    .feature-card {
+      background: var(--white);
+      padding: 36px 32px;
+      transition: background 0.2s;
+    }
+
+    .feature-card:hover { background: var(--orange-pale); }
+
+    .feature-icon {
+      width: 48px; height: 48px;
+      border-radius: 12px;
+      background: var(--orange-pale);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      margin-bottom: 20px;
+      transition: background 0.2s;
+    }
+
+    .feature-card:hover .feature-icon { background: rgba(255,140,0,0.15); }
+
+    .feature-title {
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--dark);
+      margin-bottom: 10px;
+      line-height: 1.3;
+    }
+
+    .feature-desc { font-size: 13px; line-height: 1.6; color: var(--gray); }
+
+    /* HOW IT WORKS */
+    .how {
+      padding: 80px 64px 100px;
+      background: var(--gray-light);
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 32px;
+      margin-top: 64px;
+    }
+
+    .step { position: relative; }
+
+    .step-num {
+      font-family: var(--font-display);
+      font-size: 48px;
+      font-weight: 800;
+      color: var(--border);
+      line-height: 1;
+      margin-bottom: 16px;
+    }
+
+    .step-title {
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--dark);
+      margin-bottom: 8px;
+    }
+
+    .step-desc { font-size: 13px; line-height: 1.6; color: var(--gray); }
+
+    .step::after {
+      content: '→';
+      position: absolute;
+      top: 8px; right: -16px;
+      font-size: 20px;
+      color: var(--border);
+    }
+
+    .step:last-child::after { display: none; }
+
+    /* CTA */
+    .cta {
+      padding: 100px 64px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cta::before {
+      content: '';
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 800px; height: 400px;
+      background: radial-gradient(ellipse, #FFF4E5 0%, transparent 65%);
+      pointer-events: none;
+    }
+
+    .cta-title {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 4vw, 48px);
+      font-weight: 800;
+      letter-spacing: -1.5px;
+      color: var(--dark);
+      max-width: 600px;
+      margin-bottom: 20px;
+      position: relative;
+    }
+
+    .cta-desc {
+      font-size: 16px;
+      color: var(--gray);
+      max-width: 440px;
+      line-height: 1.7;
+      margin-bottom: 40px;
+      position: relative;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50%       { transform: translateY(-8px); }
+    }
+
+    @media (max-width: 900px) {
+      nav { padding: 16px 24px; }
+      .hero { grid-template-columns: 1fr; padding: 100px 24px 60px; gap: 48px; }
+      .hero-visual { display: none; }
+      .features { padding: 60px 24px; }
+      .features-grid { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: 1fr; }
+      .steps { grid-template-columns: 1fr 1fr; }
+      .how, .cta { padding: 60px 24px; }
+      footer { flex-direction: column; gap: 12px; padding: 24px; text-align: center; }
+      .step::after { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <a class="logo-wrap" href="#">
+      <svg width="36" height="36" viewBox="0 0 40 40" fill="none">
+        <rect width="40" height="40" rx="10" fill="#FF8C00"/>
+        <path d="M8 26 L16 14 L24 20 L32 10" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="32" cy="10" r="3" fill="white"/>
+        <path d="M10 30 H30" stroke="white" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+        <rect x="11" y="28" width="6" height="4" rx="2" fill="white"/>
+        <rect x="23" y="28" width="6" height="4" rx="2" fill="white"/>
+      </svg>
+      <span class="logo-text">Вантаж<span>Рух</span></span>
+    </a>
+    <a href="./login" class="nav-btn">
+      <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>
+      Увійти
+    </a>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-content">
+      <h1 class="hero-title">
+        Керуй перевезеннями<br>
+        <span class="accent">швидко і вигідно</span>
+      </h1>
+      <p class="hero-desc">
+        ВантажРух — вебзастосунок для планування і оптимізації транспортних перевезень малого та середнього бізнесу. Автоматичний підбір транспорту, розрахунок маршруту і витрат — у кілька кліків.
+      </p>
+      <div class="hero-actions">
+        <a href="/signup" class="btn-primary">
+          Розпочати роботу
+          <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </a>
+        <a href="#features" class="btn-ghost">Дізнатись більше</a>
+      </div>
+    </div>
+
+    <!-- Dashboard mockup -->
+    <div class="hero-visual">
+      <div class="dashboard-card">
+        <div class="card-header">
+          <span class="card-title">Замовлення</span>
+        </div>
+        <div class="order-row">
+          <div>
+            <div class="order-name">Київ → Харків</div>
+            <div class="order-meta">480 км · сьогодні 08:00</div>
+          </div>
+          <span class="order-cost">3 200 грн</span>
+        </div>
+        <div class="order-row">
+          <div>
+            <div class="order-name">Одеса → Дніпро</div>
+            <div class="order-meta">490 км · сьогодні 11:30</div>
+          </div>
+          <span class="order-cost">2 850 грн</span>
+        </div>
+        <div class="order-row">
+          <div>
+            <div class="order-name">Львів → Вінниця</div>
+            <div class="order-meta">360 км · завтра 07:00</div>
+          </div>
+          <span class="status-badge status-orange">Заплановано</span>
+        </div>
+      </div>
+
+      <div class="float-card a">
+        <div class="float-icon orange">🛣️</div>
+        <div>
+          <div>480 км · 5 год 20 хв</div>
+          <div class="float-label">Маршрут побудовано</div>
+        </div>
+      </div>
+
+      <div class="float-card b">
+        <div class="float-icon green">✅</div>
+        <div>
+          <div>Нагадування надіслано</div>
+          <div class="float-label">Водій сповіщений</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section class="features" id="features">
+    <div class="section-label">Можливості</div>
+    <h2 class="section-title">Все необхідне для логістики вашого бізнесу</h2>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">📦</div>
+        <div class="feature-title">Управління складами</div>
+        <div class="feature-desc">Ведіть базу складів, товарних позицій і транспортного парку. Імпорт товарів з CSV одним кліком.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🚚</div>
+        <div class="feature-title">Підбір транспорту</div>
+        <div class="feature-desc">Алгоритм автоматично обирає найекономічніший транспорт під вагу вантажу, враховуючи актуальні ціни на пальне.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🗺️</div>
+        <div class="feature-title">Маршрутизація на карті</div>
+        <div class="feature-desc">Маршрут будується по реальній дорожній мережі через Google Maps. Відстань, час і вартість — одразу.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📅</div>
+        <div class="feature-title">Календар замовлень</div>
+        <div class="feature-desc">Бачте всі рейси у зручному календарі. Змінюйте статуси і дати без зайвих переходів між сторінками.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔔</div>
+        <div class="feature-title">Автоматичні нагадування</div>
+        <div class="feature-desc">За 24 години — лист менеджеру. За годину до виїзду — персональне нагадування кожному водію.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔍</div>
+        <div class="feature-title">Швидкий пошук</div>
+        <div class="feature-desc">Знаходьте замовлення за назвою, адресою складу або пункту призначення — миттєво, без перезавантаження.</div>
+      </div>
+    </div>
+  </section>
+
+</body>
+</html>

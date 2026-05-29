@@ -1,0 +1,962 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="stylesheet", href="{% static 'header.css' %}">
+    <link rel="stylesheet", href="{% static 'dostavka.css' %}">
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <link rel="shortcut icon" href="{% static 'favicon.ico' %}" type="image/x-icon">   
+    <style>
+
+      #map {
+        height: 400px;
+        width: 100%; 
+      }
+
+      #order_info_map {
+        opacity: 0;
+      }
+
+      #order_info_map.active {
+        opacity: 1;
+      }
+
+        .logo-wrap {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        text-decoration: none;
+        }
+
+        .logo-text {
+        font-family: 'Unbounded', sans-serif;
+        font-weight: 800;
+        font-size: 18px;
+        color: #1A1A1A;
+        letter-spacing: -0.5px;
+        }
+
+        .logo-text span { color: #FF8C00; }
+    </style>
+</head>
+<body>
+    <header>
+        <a class="logo-wrap" href="#">
+      <svg width="36" height="36" viewBox="0 0 40 40" fill="none">
+        <rect width="40" height="40" rx="10" fill="#FF8C00"/>
+        <path d="M8 26 L16 14 L24 20 L32 10" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="32" cy="10" r="3" fill="white"/>
+        <path d="M10 30 H30" stroke="white" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+        <rect x="11" y="28" width="6" height="4" rx="2" fill="white"/>
+        <rect x="23" y="28" width="6" height="4" rx="2" fill="white"/>
+      </svg>
+      <span class="logo-text">Вантаж<span>Рух</span></span>
+    </a>
+        <ul>
+            <li style="padding:12px 32px;"><a href="/calendar" >Календар</a></li>
+            <li style="padding:12px 32px;background:#FF8C00; border-radius:10px"><a href="/planned_orders" style="color:white;">Доставка</a></li>
+            <li style="padding:12px 32px;"><a href="/creating_order">Створити замовлення</a></li>
+            <li style="padding:12px 32px;"><a href="/warehouses">Склади</a></li>
+            <li style="padding:12px 32px;"><a href="/drivers">Водії</a></li>
+        </ul>
+        <form action="{% url 'logout' %}" method="post">
+            {% csrf_token %}
+  <button type="button" class="logout" id="logoutButton">
+    <img src="{% static 'logout-icon.png' %}" alt="Logout" />
+    <span>Вийти</span>
+  </button>
+          </form>
+        
+    </header>
+    <div class="start">
+        <div class="text">
+            <h1 class="main_h1">Доставка</h1>
+            <div class="selector">
+                <a href="/planned_orders" style="padding-left:20px">
+                    Заплановано
+                </a>
+                <a href="/orders_on_the_way" >
+                    У дорозі
+                </a>
+                <a href="/completed_orders" style="justify-content: center;
+                background: #FFFFFF;
+                box-shadow: 0px 4px 13px rgba(0, 0, 0, 0.15);
+                border-radius: 10px;
+                width: 136px;
+                height: 33px;
+                display: flex;
+                align-items: center;">
+                    Завершено
+                </a>
+            </div>
+            <div class="search-container" style="position:relative; display:inline-block; margin-left:20%;">
+              <input type="text" id="searchInput" placeholder="Пошук замовлення..." style="padding:12px; border-radius:10px;">
+              <div id="searchResults" class="search-results" style="position:absolute; top:100%; left:0; right:0;  display:none; z-index:1000;">
+              </div>
+          </div>
+        </div>
+    </div>
+    
+<section class="main_section">
+<div class="left">
+  <div class="all_orders">
+    {% if orders %}
+        <ul>
+          {% for order in orders %}
+            {% if order.status == 2 %}
+              <li class="all_of_orders" data-order-id="{{ order.id }}">
+                    <img src="../static/order-icon.png">
+                    <div>
+                        <h3>{{ order.name }}</h3>
+                        {% with order.order_warehouses.first as first_warehouse %}
+                        <h4>Від {{ first_warehouse.warehouse_location }}</h4>
+                        {% endwith %}
+                        {% with order.order_destinations.last as last_destination %}
+                        <h4>До {{ last_destination.destination }}</h4>
+                        {% endwith %}
+                        <h4>Пріоритетність: {{ order.priority }}</h4>
+                    </div>
+                </li>
+              {% endif %}
+            {% endfor %}
+        </ul>
+    {% else %}
+    {% endif %}
+  </div>
+</div>
+</div>
+    </div>
+    <div class="right">
+      <div id="order_info_map">
+        <div id="map" style="width: 600px;height: 406px;border-radius: 35px;box-shadow: 0px 4px 17px rgba(0, 0, 0, 0.1);"></div>
+        <div id="map_info"></div>
+      </div>  
+      <div class="order_details">
+          <div id="order_info">
+          </div>
+      </div>
+</section>
+
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal-content">
+    <h3 class="modal-title">Чи дійсно Ви хочете видалити замовлення?</h3>
+    <div class="modal-buttons">
+      <button class="modal-button modal-cancel" id="cancelDelete">Скасувати</button>
+      <button class="modal-button modal-confirm" id="confirmDelete">Видалити</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="logoutModal">
+  <div class="modal-content">
+    <h3 class="modal-title">Чи дійсно Ви бажаєте вийти з облікового запису?</h3>
+    <div class="modal-buttons">
+      <button class="modal-button modal-cancel" id="cancelLogout">Скасувати</button>
+      <form action="{% url 'logout' %}" method="post" style="display: inline;">
+        {% csrf_token %}
+        <button type="submit" class="modal-button modal-confirm">Вийти</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('searchInput');
+    const searchResults = document.getElementById('searchResults');
+
+    searchInput.addEventListener('input', function() {
+        const query = this.value.trim();
+
+        if (query.length > 0) {
+            fetch(`/api/search_orders/?query=${query}`, {
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                searchResults.innerHTML = '';
+
+                if (data.orders.length > 0) {
+                    data.orders.forEach(order => {
+                        const orderElement = document.createElement('div');
+                        orderElement.classList.add('search-result-item');
+
+                        let statusText = '';
+                        switch(order.status) {
+                            case 0:
+                                statusText = 'Заплановано';
+                                break;
+                            case 1:
+                                statusText = 'У дорозі';
+                                break;
+                            case 2:
+                                statusText = 'Завершено';
+                                break;
+                            default:
+                                statusText = 'Невідомий статус';
+                        }
+
+                        orderElement.innerHTML = `<img src="../static/order-icon.png"><a href="#" data-order-id="${order.id}" data-status="${order.status}"><h3>${order.name}</h3> <h4>Від ${order.starting_point}</h4> <h4>До ${order.destination}</h4> <h4>${statusText}</h4></a>`;
+                        searchResults.appendChild(orderElement);
+                    });
+                    searchResults.style.display = 'block';
+                } else {
+                    searchResults.innerHTML = '<div class="search-result-item">Замовлень не знайдено</div>';
+                    searchResults.style.display = 'block';
+                }
+            })
+            .catch(error => {
+                console.error('Помилка при пошуку замовлень:', error);
+                searchResults.style.display = 'none';
+            });
+        } else {
+            searchResults.style.display = 'none';
+        }
+    });
+
+    document.addEventListener('click', function(event) {
+        if (!searchResults.contains(event.target) && !searchInput.contains(event.target)) {
+            searchResults.style.display = 'none';
+        }
+    });
+
+    searchResults.addEventListener('click', function(event) {
+        const target = event.target.closest('a[data-order-id]');
+        if (target) {
+            event.preventDefault();
+            const orderId = target.dataset.orderId;
+            const status = parseInt(target.dataset.status);
+            console.log(status)
+
+            searchInput.value = '';
+            searchResults.style.display = 'none';
+            searchResults.innerHTML = '';
+
+            let redirectUrl = '';
+            if (status === 0) {
+                redirectUrl = '/planned_orders';
+            } else if (status === 1) {
+                redirectUrl = '/orders_on_the_way';
+            } else if (status === 2) {
+                redirectUrl = '/completed_orders';
+            }
+            window.location.href = `${redirectUrl}?order_id=${orderId}`;
+            //fetchOrderDetails(orderId);
+        }
+    });
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+    const params = new URLSearchParams(window.location.search);
+    const orderId = params.get('order_id');
+    if (orderId) {
+        fetchOrderDetails(orderId);
+    }
+});
+
+// document.addEventListener('DOMContentLoaded', function() {
+//     const urlParams = new URLSearchParams(window.location.search);
+//     const orderId = urlParams.get('orderId');
+//     if (orderId) {
+//         //const warehouseName = ""; // Pass the appropriate warehouse name if available
+//         fetchOrderDetails(orderId, warehouseName);
+//     }
+// });
+
+//const warehouseName = "";
+document.addEventListener('DOMContentLoaded', function() {
+    const orderList = document.querySelector('.all_orders');
+
+    orderList.addEventListener('click', function(event) {
+        let targetElement = event.target;
+
+        while (targetElement && targetElement.tagName !== 'LI') {
+            targetElement = targetElement.parentElement;
+        }
+
+        if (targetElement && targetElement.classList.contains('all_of_orders')) {
+            const orderId = targetElement.dataset.orderId;
+            //const warehouseName = targetElement.querySelector('#warehouse_name').innerHTML;
+            console.log();
+
+            fetchOrderDetails(orderId);
+
+            const orderInfoMap = document.getElementById('order_info_map');
+            orderInfoMap.classList.add('active');
+        }
+    });
+});
+
+function fetchOrderDetails(orderId) {
+  fetch(`/api/order/${orderId}/`)
+    .then(response => {
+      if (!response.ok) {
+        throw new Error('Network response was not ok');
+      }
+      return response.json();
+    })
+    .then(data => {
+      if (!data) {
+        throw new Error('No data received');
+      }
+
+      const orderInfo = document.getElementById('order_info');
+      
+      let destinationsHtml = '';
+      if (data.destinations && data.destinations.length > 0) {
+        destinationsHtml = data.destinations.map(dest => {
+          const productsHtml = dest.products && dest.products.length > 0
+            ? dest.products.map(product => `
+                <div style="display:flex;gap:5px;margin-bottom:10px;">
+                  <input type="text" style="width: 270px;" value="${product.name || 'No name'}" readonly style="flex:2;">
+                  <input type="text" style="width: 107px;" value="${product.weight || '0'} кг" readonly class="small_input">
+                  <input type="text" style="width: 107px;" value="${product.amount || '0'} шт." readonly class="small_input">
+                  <input type="text" value="${product.warehouse || 'Unknown'}" disabled style="flex:2;font-size: 16px;padding: 5px;border: none;box-shadow: none;">
+                </div>
+              `).join('')
+            : '<p>Немає товарів для цього пункту</p>';
+
+          return `
+            <div style="margin-bottom:20px;">
+              <p style="font-size: 18px; margin-bottom: 10px; padding: 0px; border: none; box-shadow: none;min-height:0px;margin-top: 15px;margin-left: 10px;">${dest.destination || 'Unknown Destination'}</p>
+              <div style="margin-left:10px;">
+                ${productsHtml}
+              </div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        destinationsHtml = '<p>Немає пунктів призначення</p>';
+      }
+
+      const startingPoint = data.starting_point || 
+                      (data.warehouses && data.warehouses.length > 0 
+                      ? data.warehouses[0].location 
+                      : 'Unknown Warehouse');
+    
+      const warehousesHtml = data.warehouses && data.warehouses.length > 0
+      ? data.warehouses.map(warehouse => `
+          <p style="font-size: 20px; margin: 5px 0;">
+              ${warehouse.name || 'Unknown Warehouse'} - ${warehouse.location || 'Unknown Location'}
+          </p>
+          `).join('')
+      : '<p style="font-size: 20px;">Немає інформації про склади</p>';
+    
+      const options = {
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+      };
+
+      const plannedDate = new Date(data.planned_date);
+      const formattedPlannedDate = plannedDate.toLocaleString('uk-UA', options);
+
+      const estimatedEnd = new Date(data.estimated_end);
+      const formattedEstimatedEnd = estimatedEnd.toLocaleString('uk-UA', options);
+    
+      // Format vehicles list with drivers
+      const vehiclesHtml = data.vehicles && data.vehicles.length > 0
+        ? data.vehicles.map(vehicle => `
+            <div id="vehicle_container" style="margin-bottom: 20px; border-bottom: 1px solid #eee; padding-bottom: 15px;">
+              <div style="display:flex;gap:5px;margin-bottom:10px;">
+                <input type="text" style="width: 270px;" value="${vehicle.name || 'No name'}" readonly style="flex:2;">
+                <input type="text" style="width: 107px;" value="${vehicle.capacity || '0'} кг" readonly class="small_input">
+                <input type="text" style="width: 155px;display: none;" value="${vehicle.fuel_amount || '0'} л/100км" readonly class="small_input">
+                <input type="text" style="width: 215px;" value="${vehicle.fuel_type || 'Unknown'}" readonly style="flex:2;">
+              </div>
+              ${vehicle.driver ? `
+              <div style="margin-left: 20px;">
+                <p style="    font-size: 18px;
+    margin-bottom: 10px;
+    padding: 0px;
+    border: none;
+    box-shadow: none;
+    min-height: 0px;
+    margin-top: 15px;">Водій:</p>
+                <input type="text" style="width: 270px;" value="${vehicle.driver.name} ${vehicle.driver.surname}" readonly style="flex:2;">
+                <input type="text" style="width: 270px;" value="Телефон: ${vehicle.driver.phone}" readonly style="flex:2;">
+                <input type="text" style="width: 545px;" value="Email: ${vehicle.driver.email}" readonly style="flex:2;">
+              </div>
+              ` : `
+              <div style="margin-left: 20px; margin-top: 10px; color: #999;">
+                Водій не призначений
+              </div>
+              `}
+            </div>
+          `).join('')
+        : '<p>Немає призначених транспортних засобів</p>';
+
+      orderInfo.innerHTML = `
+        <div id="map_info" class="order_mapInfo">
+          <div id="top">
+            <p>Дистанція</p>
+            <p>Час</p>
+            <p>Сума</p>
+          </div>
+          <div id="bottom">
+            <div id="msg"></div>
+            <div id="time"></div>
+            <div id="fuel"></div>
+          </div>
+        </div>
+        <form method="post">
+          <div class="warehouse_input">
+            <div class="name_sklad" style="width: 600px;margin-top: 40px;">
+              <h2 style="font-size: 36px">${data.name || 'No order name'} <span style="padding-left: 30px;font-size: 16px;font-weight: lighter;color: gray;">Пріоритетність: ${data.priority || 'Not specified'}</span></h2>
+              <p style="font-size: 20px; margin-top: 20px;border: none;box-shadow: none;padding: 0px;min-height: 0px;margin-bottom:15px;">Склади:</p>
+                <div style="margin-bottom: 15px;">
+                ${warehousesHtml}
+                </div>
+              <p style="font-size: 20px; margin-top: 20px;border: none;box-shadow: none;padding: 0px;min-height: 0px;margin-bottom:15px;">Дата доставки:</p>
+              <p style="font-size: 20px; margin-top: 20px">${formattedPlannedDate} - ${formattedEstimatedEnd}</p>
+
+                <p style="font-size: 20px; margin-top: 20px; border: none; box-shadow: none; padding: 0px; min-height: 0px; margin-bottom: 15px;">Призначені транспортні засоби:</p>
+              <div style="margin-bottom:20px;">
+                ${vehiclesHtml}
+              </div>
+              
+              <p style="font-size: 20px; margin-top: 20px; border: none; box-shadow: none; padding: 0px; min-height: 0px; margin-bottom: 15px;">Пункти призначення та товари:</p>
+              <div style="margin-bottom:20px;">
+                ${destinationsHtml}
+              </div>
+              
+              
+              <div style="display:flex;gap:20px; align-items:center; flex-direction:row-reverse; justify-content:space-between">
+                <button type="button" id="deleteButtonDiv" data-order-id="${orderId}" onclick="showDeleteModal(${orderId})">
+                  <img style="width:35px;" src="/static/cross-circle.png">Видалити замовлення
+                </button>
+              </div>
+            </div>
+          </div>
+        </form>`;
+
+      const orderInfoMap = document.getElementById('order_info_map');
+      orderInfoMap.classList.add('active');
+
+      initOrderMap(data);
+
+      if (startingPoint !== 'Unknown Warehouse' && data.destinations && data.destinations.length > 0) {
+        initMap(startingPoint, data.destinations[0].destination);
+      }
+
+    })
+    .catch(error => {
+      console.error('Error fetching order details:', error);
+      const orderInfo = document.getElementById('order_info');
+      orderInfo.innerHTML = `
+        <div class="error-message" style="color:red;padding:20px;">
+          <h3>Помилка при завантаженні даних замовлення</h3>
+          <p>${error.message}</p>
+        </div>`;
+    });
+}
+</script>
+
+<script>
+
+    let warehouseMarkers = [];
+let destinationMarkers = [];
+let destinationAutocompletes = [];
+var map;
+var mk1; 
+var directionsService;
+var directionsRenderer;
+var geocoder;
+
+    document.addEventListener('DOMContentLoaded', function() {
+        initMap(); 
+    });
+
+    var map;
+    var mk1, mk2; 
+
+    function handleEndInputChange() {
+      const endInput = document.getElementById('end-input');
+      const startInput = document.getElementById('start-input');
+      const endLocation = endInput.value.trim();
+
+      if (endLocation !== '') {
+        startInput.value = extractStartLocation();
+      } else {
+        startInput.value = '';
+      }
+    }
+
+function initMap() {
+    const center = { lat: 48.3794, lng: 31.1656 };
+    const styles = [
+        {
+            featureType: 'all',
+            elementType: 'labels',
+            stylers: [{}]
+        }
+    ];
+    const options = {
+        zoom: 5.5555,
+        scaleControl: true,
+        center: center,
+        styles: styles,
+        disableDefaultUI: true
+    };
+
+    map = new google.maps.Map(document.getElementById('map'), options);
+    const trafficLayer = new google.maps.TrafficLayer();
+    trafficLayer.setMap(map);
+
+    const warehouseMarkerStyle = {
+        path: google.maps.SymbolPath.CIRCLE,
+        scale: 8,
+        fillColor: '#224F55',
+        fillOpacity: 1,
+        strokeWeight: 2,
+        strokeColor: '#FFFFFF'
+    };
+
+    mk1 = new google.maps.Marker({ 
+        map: map,
+        icon: warehouseMarkerStyle
+    });
+
+    directionsService = new google.maps.DirectionsService();
+    directionsRenderer = new google.maps.DirectionsRenderer({
+        suppressMarkers: true, 
+        polylineOptions: {
+            strokeColor: '#224F55',
+            strokeOpacity: 0.8,
+            strokeWeight: 4
+        }
+    });
+    directionsRenderer.setMap(map);
+
+    geocoder = new google.maps.Geocoder();
+
+    // Warehouse location input
+    // const startInput = document.getElementById('start_input');
+    // const startAutocomplete = new google.maps.places.Autocomplete(startInput);
+    // startAutocomplete.addListener('place_changed', function () {
+    //     const place = startAutocomplete.getPlace();
+    //     if (!place.geometry) return;
+    //     const location = place.geometry.location;
+    //     mk1.setPosition(location);
+    //     map.panTo(location);
+    //     calculateAndDisplayRoute();
+    // });
+
+    const initialMarker = new google.maps.Marker({ 
+        map: map,
+        icon: {
+            path: google.maps.SymbolPath.CIRCLE,
+            scale: 6,
+            fillColor: '#FF0000',
+            fillOpacity: 1,
+            strokeWeight: 1
+        }
+    });
+
+}
+
+function initOrderMap(data) {
+    if (destinationMarkers.length > 0) {
+        destinationMarkers.forEach(marker => marker.setMap(null));
+        destinationMarkers = [];
+    }
+    
+    if (warehouseMarkers.length > 0) {
+        warehouseMarkers.forEach(marker => marker.setMap(null));
+        warehouseMarkers = [];
+    }
+
+    const locationsToGeocode = [];
+    
+    if (data.warehouses && data.warehouses.length > 0) {
+        data.warehouses.forEach((warehouse, index) => {
+            locationsToGeocode.push({
+                address: warehouse.location,
+                type: 'warehouse',
+                data: warehouse,
+                isStartingPoint: index === 0
+            });
+        });
+    }
+    
+    if (data.destinations && data.destinations.length > 0) {
+        data.destinations.forEach(destination => {
+            locationsToGeocode.push({
+                address: destination.destination,
+                type: 'destination',
+                data: destination
+            });
+        });
+    }
+
+    const geocodePromises = locationsToGeocode.map(location => {
+        return new Promise((resolve) => {
+            geocoder.geocode({ address: location.address }, (results, status) => {
+                if (status === 'OK' && results[0]) {
+                    resolve({
+                        ...location,
+                        position: results[0].geometry.location,
+                        formattedAddress: results[0].formatted_address
+                    });
+                } else {
+                    console.error('Geocode was not successful for:', location.address);
+                    resolve(null);
+                }
+            });
+        });
+    });
+
+    Promise.all(geocodePromises).then(geocodedLocations => {
+        const validLocations = geocodedLocations.filter(loc => loc !== null);
+        
+        const warehouseLocations = [];
+        const destinationLocations = [];
+        
+        validLocations.forEach(location => {
+            const markerOptions = {
+                position: location.position,
+                map: map,
+                title: location.address
+            };
+            
+            if (location.type === 'warehouse') {
+                markerOptions.icon = {
+                    path: google.maps.SymbolPath.CIRCLE,
+                    scale: 8,
+                    fillColor: '#224F55',
+                    fillOpacity: 1,
+                    strokeWeight: 2,
+                    strokeColor: '#FFFFFF'
+                };
+                
+                const marker = new google.maps.Marker(markerOptions);
+                warehouseMarkers.push(marker);
+                warehouseLocations.push(location);
+                
+                if (location.isStartingPoint) {
+                    mk1 = marker;
+                    map.panTo(location.position);
+                }
+            } else { 
+                markerOptions.icon = {
+                    path: google.maps.SymbolPath.CIRCLE,
+                    scale: 6,
+                    fillColor: '#FF0000',
+                    fillOpacity: 1,
+                    strokeWeight: 1
+                };
+                
+                const marker = new google.maps.Marker(markerOptions);
+                destinationMarkers.push(marker);
+                destinationLocations.push(location);
+            }
+        });
+        
+        
+        if (warehouseLocations.length > 0 && destinationLocations.length > 0) {
+            calculateFullRoute(warehouseLocations, destinationLocations);
+        }
+    });
+}
+
+function calculateAndDisplayRoute() {
+    const startLocation = mk1.getPosition();
+    if (!startLocation) return;
+
+    const warehouseInputs = document.querySelectorAll('.product-warehouse');
+    const uniqueWarehouses = new Map();
+    
+    warehouseInputs.forEach(input => {
+        const location = input.dataset.location;
+        if (location && !uniqueWarehouses.has(input.value)) {
+            geocoder.geocode({ address: location }, (results, status) => {
+                if (status === 'OK' && results[0]) {
+                    uniqueWarehouses.set(input.value, {
+                        id: input.value,
+                        name: input.dataset.name,
+                        location: results[0].geometry.location,
+                        lat: results[0].geometry.location.lat(),
+                        lng: results[0].geometry.location.lng()
+                    });
+                    
+                    if (uniqueWarehouses.size === warehouseInputs.length) {
+                        calculateFullRoute(Array.from(uniqueWarehouses.values()), startLocation);
+                    }
+                }
+            });
+        }
+    });
+
+    if (uniqueWarehouses.size === 0) {
+        calculateFullRoute([], startLocation);
+    }
+}
+
+function calculateFullRoute(warehouses, destinations) {
+    if (!mk1 || !mk1.getPosition()) return;
+    
+    const startLocation = mk1.getPosition();
+    const waypoints = [];
+    
+    warehouses.slice(1).forEach(warehouse => {
+        waypoints.push({
+            location: warehouse.position,
+            stopover: true
+        });
+    });
+    
+    destinations.sort((a, b) => {
+        const distA = google.maps.geometry.spherical.computeDistanceBetween(startLocation, a.position);
+        const distB = google.maps.geometry.spherical.computeDistanceBetween(startLocation, b.position);
+        return distA - distB;
+    });
+    
+    if (destinations.length > 1) {
+        destinations.slice(0, -1).forEach(destination => {
+            waypoints.push({
+                location: destination.position,
+                stopover: true
+            });
+        });
+    }
+    
+    const finalDestination = destinations[destinations.length - 1].position;
+    
+    const route = {
+        origin: startLocation,
+        destination: finalDestination,
+        waypoints: waypoints,
+        travelMode: 'DRIVING',
+        optimizeWaypoints: true, 
+        provideRouteAlternatives: false
+    };
+    
+    directionsService.route(route, function(response, status) {
+        if (status !== 'OK') {
+            console.error('Directions request failed:', status);
+            document.getElementById('msg').innerHTML = 'Помилка маршруту';
+            document.getElementById('time').innerHTML = '--';
+            return;
+        }
+        
+        directionsRenderer.setDirections(response);
+        updateRouteInfo(response);
+        
+        const bounds = new google.maps.LatLngBounds();
+        response.routes[0].legs.forEach(leg => {
+            bounds.extend(leg.start_location);
+            bounds.extend(leg.end_location);
+        });
+        map.fitBounds(bounds);
+    });
+}
+
+function displayWarehouseMarkers(warehouses) {
+    warehouseMarkers.forEach(marker => marker.setMap(null));
+    warehouseMarkers = [];
+
+    // Add new markers
+    warehouses.forEach((warehouse) => {
+        const marker = new google.maps.Marker({
+            position: warehouse.location,
+            map: map,
+            icon: {
+            path: google.maps.SymbolPath.CIRCLE,
+            scale: 8,
+            fillColor: '#224F55',
+            fillOpacity: 1,
+            strokeWeight: 2,
+            strokeColor: '#FFFFFF'
+        }
+        });
+        warehouseMarkers.push(marker);
+    });
+}
+
+function formatDuration(seconds) {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    
+    let result = '';
+    if (hours > 0) result += hours + ' год. ';
+    result += minutes + ' хв.';
+    return result;
+}
+
+function updateRouteInfo(response) {
+    const route = response.routes[0];
+    let totalDistance = 0;
+    let totalDuration = 0;
+    
+    route.legs.forEach(leg => {
+        totalDistance += leg.distance.value;
+        totalDuration += leg.duration.value;
+    });
+
+    routeDuration = totalDuration;
+
+    // Update UI
+    mapInfo = document.getElementById('map_info');
+    mapInfo.style.display = 'flex';
+    document.getElementById('msg').innerHTML = (totalDistance / 1000).toFixed(1) + ' км';
+    document.getElementById('time').innerHTML = formatDuration(totalDuration);
+
+    const distanceKm = totalDistance / 1000;
+    
+    const vehicleContainers = document.querySelectorAll('#vehicle_container');
+    const selectedVehicles = [];
+    console.log(vehicleContainers)
+    
+    vehicleContainers.forEach(container => {
+        const inputs = container.querySelectorAll('input');
+        if (inputs.length >= 4) {
+            const name = inputs[0].value;
+            const capacity = parseFloat(inputs[1].value) || 0;
+            const fuel_amount = parseFloat(inputs[2].value) || 0;
+            const fuel_type = inputs[3].value;
+            console.log(name)
+            console.log(capacity)
+            console.log(fuel_amount)
+            console.log(fuel_type)
+            
+            selectedVehicles.push({
+                name,
+                capacity,
+                fuel_amount,
+                fuel_type,
+                actual_load: capacity 
+            });
+        }
+    });
+
+    // Fetch fuel prices
+    fetch('/api/fuel-prices/')
+        .then(response => response.json())
+        .then(fuelPrices => {
+            const fuelPriceMap = {
+                'Бензин А-95 преміум': fuelPrices.prices?.['A-95 преміум'] || 58.70,
+                'Бензин А-95': fuelPrices.prices?.['A-95'] || 54.47,
+                'Бензин А-92': fuelPrices.prices?.['A-92'] || 51.95,
+                'Дизельне паливо': fuelPrices.prices?.['Дизельне паливо'] || 52.61,
+                'Газ автомобільний': fuelPrices.prices?.['Газ автомобільний'] || 34.90
+            };
+
+            if (selectedVehicles.length > 0) {
+                let totalFuelCost = 0;
+
+                
+                selectedVehicles.forEach(vehicle => {
+                    const fuelPrice = fuelPriceMap[vehicle.fuel_type] || 54.47; 
+                    console.log(fuelPrice)
+                    const vehicleCost = (vehicle.fuel_amount * fuelPrice / 100) * distanceKm;
+                    console.log(vehicleCost)
+
+                    totalFuelCost += vehicleCost;
+
+                });
+                console.log(totalFuelCost)
+
+
+                
+                document.getElementById('fuel').innerHTML = totalFuelCost.toFixed(2) + ' ₴';
+                
+            } else {
+                document.getElementById('fuel').innerHTML = '--';
+            }
+        })
+        .catch(error => {
+            console.error('Error fetching fuel prices:', error);
+            document.getElementById('fuel').innerHTML = '--';
+        });
+}
+
+let currentOrderIdToDelete = null;
+
+function showDeleteModal(orderId) {
+  currentOrderIdToDelete = orderId;
+  const modal = document.getElementById('deleteModal');
+  modal.classList.add('active');
+}
+
+function hideDeleteModal() {
+  const modal = document.getElementById('deleteModal');
+  modal.classList.remove('active');
+}
+
+function showLogoutModal() {
+  const modal = document.getElementById('logoutModal');
+  modal.classList.add('active');
+}
+
+function hideLogoutModal() {
+  const modal = document.getElementById('logoutModal');
+  modal.classList.remove('active');
+}
+
+function deleteOrder(orderId) {
+  const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+  fetch(`/delete_order/${orderId}/`, {
+    method: 'DELETE',
+    headers: {
+      'X-CSRFToken': csrftoken
+    }
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      window.location.reload();
+    } else {
+      alert('Помилка при видаленні замовлення: ' + data.error);
+    }
+  })
+  .catch(error => {
+    console.error('Помилка при видаленні замовлення:', error);
+    alert('Виникла помилка при видаленні складу');
+  });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  document.getElementById('cancelDelete').addEventListener('click', hideDeleteModal);
+  document.getElementById('confirmDelete').addEventListener('click', function() {
+    if (currentOrderIdToDelete) {
+      deleteOrder(currentOrderIdToDelete);
+      hideDeleteModal();
+    }
+  });
+  
+  document.querySelectorAll('[data-order-id]').forEach(button => {
+    if (button.id === 'deleteButtonDiv' || button.textContent.includes('Видалити замовлення')) {
+      button.onclick = function() {
+        showDeleteModal(button.dataset.orderId);
+      };
+    }
+  });
+  document.getElementById('logoutButton').addEventListener('click', showLogoutModal);
+  document.getElementById('cancelLogout').addEventListener('click', hideLogoutModal);
+  
+  const logoutForm = document.querySelector('#logoutModal form');
+  if (logoutForm) {
+    logoutForm.addEventListener('submit', function(e) {
+      hideLogoutModal();
+    });
+  }
+});
+</script>
+
+<script
+  async
+  defer
+  src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBM-PRyNaufp81rqWGvvM_6uCjhzKwj3bA&libraries=places&callback=initMap"
+></script>
+</body>
+</html>
